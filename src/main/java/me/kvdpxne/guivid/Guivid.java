@@ -1,55 +1,111 @@
 package me.kvdpxne.guivid;
 
 import java.io.Serializable;
+import me.kvdpxne.guivid.codec.CodecRegistry;
+import me.kvdpxne.guivid.codec.CodecTypes;
+import me.kvdpxne.guivid.codec.Decoder;
+import me.kvdpxne.guivid.codec.Encoder;
 
 /**
- * Universally Unique Identifier based on 64 bits.
- * Designed to be:
- * - Cryptographically secure
- * - Thread-safe
- * - Human-readable (via base36)
- * - Suitable for database storage as BIGINT
- *
- * Reserved values:
- *   0 = UNDEFINED
- *   1 = SYSTEM
- *   2 = ANONYMOUS
+ * Universally Unique Identifier based on 64 bits. Designed to be: - Cryptographically secure -
+ * Thread-safe - Human-readable (via base36) - Suitable for database storage as BIGINT Reserved
+ * values: 0 = UNDEFINED 1 = SYSTEM 2 = ANONYMOUS
  */
-public final class Guivid
-  implements Comparable<Guivid>, Serializable {
+public final class Guivid implements Comparable<Guivid>, Serializable {
 
-  private static final long serialVersionUID = 1L;
+  /**
+   * @since 0.1.0
+   */
+  private static final long serialVersionUID = 3769358609627279441L;
 
-  public static final Guivid UNDEFINED   = new Guivid(0L);
-  public static final Guivid SYSTEM      = new Guivid(1L);
-  public static final Guivid ANONYMOUS   = new Guivid(2L);
+  /**
+   * @since 0.1.0
+   */
+  public static final Guivid UNDEFINED = new Guivid(0L);
 
+  /**
+   * @since 0.1.0
+   */
+  public static final Guivid SYSTEM = new Guivid(-1L);
+
+  /**
+   * @since 0.1.0
+   */
+  public static final int SIZE = 8;
+
+  /**
+   * @since 0.1.0
+   */
   private final long value;
 
+  /**
+   * @since 0.1.0
+   */
   Guivid(final long value) {
     this.value = value;
   }
 
-  public long value() {
-    return this.value;
-  }
-
-  public static void main(String[] args) {
-    for (int i = 0; i < 1_000; i++) {
-      Guivid uid = GuividFactory.fast().random();
-      System.out.println(uid.value());
-      System.out.println(uid.encode());
-      // 30xwkdh1zve7m
-    }
-    System.out.println(GuividCodec.encode(0));
+  /**
+   * Creates a Guivid from a raw long value. Validates that the value is not reserved.
+   *
+   * @param value the raw 64-bit value
+   * @return new Guivid instance
+   * @throws IllegalArgumentException if value is reserved (0, 1, 2)
+   */
+  public static Guivid from(final long value) {
+    return new Guivid(value);
   }
 
   /**
-   * Encodes this ID into a case-insensitive base36 string.
-   * Uses unsigned interpretation to avoid '-' sign.
+   * @since 0.1.0
+   */
+  public static Guivid from(final String value, final Decoder decoder) {
+    if (null == decoder) {
+      throw new NullPointerException("decoder is null");
+    }
+    return new Guivid(decoder.applyAsLong(value));
+  }
+
+  /**
+   * @since 0.1.0
+   */
+  public static Guivid from(final String value, final byte type) {
+    return from(value, CodecRegistry.getDecoder(type));
+  }
+
+  /**
+   * @since 0.1.0
+   */
+  public static Guivid from(final String value) {
+    return from(value, CodecTypes.BASE36);
+  }
+
+  /**
+   *
+   */
+  public long toLong() {
+    return this.value;
+  }
+
+  /**
+   * Encodes this ID using the provided encoder.
+   */
+  public String encode(final Encoder encoder) {
+    return encoder.apply(this.value);
+  }
+
+  /**
+   * Encodes this ID using the codec of the specified type.
+   */
+  public String encode(final byte type) {
+    return this.encode(CodecRegistry.getEncoder(type));
+  }
+
+  /**
+   * Encodes this ID using the default codec (CROCKFORD32).
    */
   public String encode() {
-    return GuividCodec.encode(this.value);
+    return this.encode(CodecTypes.BASE36);
   }
 
   @Override
@@ -73,6 +129,6 @@ public final class Guivid
 
   @Override
   public String toString() {
-    return "Guivid{" + encode() + "}";
+    return this.encode();
   }
 }

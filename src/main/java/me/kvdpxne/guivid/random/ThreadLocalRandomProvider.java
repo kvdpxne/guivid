@@ -10,7 +10,7 @@ public enum ThreadLocalRandomProvider implements RandomProvider {
   INSTANCE;
 
   @Override
-  public long nextLong() {
+  public long getAsLong() {
     return ThreadLocalRandom.current().nextLong();
   }
 }
